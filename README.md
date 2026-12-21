@@ -40,7 +40,7 @@ Other presets: `relwithdebinfo`, `debug`, `asan`, `tsan`.
 
 Reading needs a license token (`FBMA_LICENSE`, `FBMA_LICENSE_FILE` or `fbma.lic`). The tests need a real one: set `FBMA_LICENSE` before configuring.
 
-The benchmark: `build/release/bench/fbma_bench [records] [records per page]`.
+The benchmark: `build/release/bench/fbma_bench [records] [records per page]`. Its plain libcurl and simdjson loops run first and need no license; fbma's own cases then need one.
 
 ## Documentation
 

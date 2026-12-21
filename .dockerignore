@@ -1,0 +1,9 @@
+**/bin
+**/obj
+.cache
+.git
+.github
+.idea
+build
+cmake-build-*
+dist

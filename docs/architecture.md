@@ -48,6 +48,7 @@ flowchart LR
 - Top-level fields become attributes, as in the other fbm readers' JSON Lines rules: strings are unescaped, and other values keep their JSON text (`null` stays `"null"`). With `SourceSpec::fields`, only the named JSON pointers are used, under the given names.
 - The time field **stays an attribute**, so rules can still read it.
 - The raw text is the record's JSON exactly as sent. Values that need no unescaping point into it.
+- Each record's JSON is copied into the batch once, with or without raw text. Without it the copy is there all the same, only not shown: one copy a record is faster than one a value.
 
 ## Cursor
 
@@ -78,3 +79,15 @@ flowchart LR
 | fbma, one 140 MB page | 0.230 s | 4.3 M |
 
 The extra cost over the floor is building the records: collecting fields, copying the raw text, key lookups and time parsing (about 10%).
+
+Measured again on 2026-12-21 (10,000,000 records, 5,000 a page, best of 3), after the change above:
+
+| Read | Before | After |
+|---|---|---|
+| Floor: curl + simdjson | 0.60 s | 0.57 s |
+| fbma, every record | 1.69 s | 1.67 s |
+| fbma, no raw text | 1.99 s | 1.66 s |
+
+- No raw text was slower than every record because each value was copied on its own. Now both take the same time.
+- The reading thread sets the pace: the fetch thread waits for it about half the time. Of the reading thread's time, about 15% is simdjson's own parse, 35% walking each record's fields, and 45% building the record, with time parsing about 10%.
+- Checking for backslashes with `memchr` instead of a loop made no measurable difference.

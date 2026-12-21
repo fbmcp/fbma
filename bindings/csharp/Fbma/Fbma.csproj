@@ -1,0 +1,25 @@
+<!-- Copyright (c) 2026 Ioannis Brant-Ioannidis -->
+<!-- SPDX-License-Identifier: MIT -->
+
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>Fbma</RootNamespace>
+    <AssemblyName>Fbma</AssemblyName>
+    <Version>4.0.0</Version>
+    <Description>C# binding for fbma: P/Invoke declarations and safe wrappers over its C API. The native library is not included.</Description>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- ABI tests compare the layout of the native structs with the C headers. -->
+    <InternalsVisibleTo Include="Fbmcp.Native.Tests" />
+  </ItemGroup>
+
+</Project>

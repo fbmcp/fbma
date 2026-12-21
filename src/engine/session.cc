@@ -260,24 +260,21 @@ class BatchWriter {
     b.byte_offsets_.push_back(0);
     b.line_numbers_.push_back(line);
     b.attr_begin_.push_back(static_cast<uint32_t>(b.attrs_.size()));
-    size_t raw_start = 0;
-    if (json_) {
-      raw_start = heap.size();
-      heap.append(rv.raw);
-      b.raw_.push_back(Owned(raw_start, rv.raw.size()));
-    } else {
-      b.raw_.push_back(Span{});
-    }
+    // The record's bytes are copied once and its values point into them:
+    // one copy a record is faster than one a value. Without the raw text
+    // they are there all the same, only not shown.
+    const size_t raw_start = heap.size();
+    heap.append(rv.raw);
+    b.raw_.push_back(json_ ? Owned(raw_start, rv.raw.size()) : Span{});
     for (size_t i = 0; i < fields.size(); ++i) {
       const JsonValue& v = fields[i].value;
-      std::string_view text =
-          v.kind == JsonKind::kString ? v.inner() : v.raw;
+      const std::string_view text = Text(v);
       Span value;
       if (v.escaped) {
         internal::JsonUnescape(text, &scratch_);
         value = Owned(heap.size(), scratch_.size());
         heap += scratch_;
-      } else if (json_ && text.data() >= rv.raw.data() &&
+      } else if (text.data() >= rv.raw.data() &&
                  text.data() + text.size() <= rv.raw.data() + rv.raw.size()) {
         value = Owned(raw_start + static_cast<size_t>(text.data() -
                                                       rv.raw.data()),
@@ -318,6 +315,11 @@ class BatchWriter {
   }
 
  private:
+  // A value's text: a string's content (still escaped), else its JSON.
+  static std::string_view Text(const JsonValue& v) {
+    return v.kind == JsonKind::kString ? v.inner() : v.raw;
+  }
+
   // A key's place in the buffer. Records of one API mostly have the same
   // keys in the same order, so the key at the same position last time is
   // tried first; then every key of the batch.
