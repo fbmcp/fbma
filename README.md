@@ -1,51 +1,58 @@
-<!-- Author: Ioannis Brant-Ioannidis -->
-
-> [!IMPORTANT]
->
-> AI-generated code is allowed. What is **not** allowed is submitting code you do not understand. You
-> are 100% responsible for every line, however it was produced.
-
 # fbma
 
-fbma is a fast bare metal reader for web APIs: a C++20 library with a C API.
-It requests the pages of a JSON (or NDJSON) API and returns every record as a record: an optional timestamp plus key-value attributes, one per top-level field (or per named JSON pointer).
-On the way it keeps only the records that pass a filter, and it can remember the largest cursor value it read, so the next read returns only new or changed records.
+`fbma` (v4.0.0) is a C++20 library that reads JSON and NDJSON records from HTTP/HTTPS web APIs, filters them, and returns them in columnar batches. It exposes a C++ API, a C ABI, and NativeAOT-compatible C# bindings.
 
-```cpp
-fbma::Context ctx;
-fbma::SessionSpec spec;
-spec.source.url = "https://api.example/v1/orders";
-spec.source.allowed_hosts = {"api.example"};
-spec.source.headers = {{"Authorization", "Bearer " + token}};
-spec.source.records = "/data";
-spec.source.paging = {.kind = fbma::Paging::kNextToken, .param = "cursor",
-                      .token_pointer = "/next"};
-spec.source.cursor_field = "/updated_at";
-spec.source.id_field = "/id";
-auto session = fbma::Session::Create(ctx, std::move(spec));
-fbma::Results first = (*session)->Read();
-fbma::Results next = (*session)->Read({.after = first.cursor()});  // only newer records
-```
+For the full documentation map, see [index.md](./index.md).
 
-## Build, test, run
+## What `fbma` Does
 
-```sh
+- Fetches pages over HTTP/HTTPS using `libcurl` with host allow-listing, socket-level SSRF address blocking, TLS 1.2+ verification, explicit CONNECT proxy support, and bounded retries.
+- Supports six pagination styles: single page, page number, offset, next-page token, next-page URL, and `Link: rel="next"` header.
+- Parses JSON arrays and NDJSON streams with vendored `simdjson` (v5.2.0) into columnar `RecordBatch` buffers (up to 4096 records per batch).
+- Tracks incremental read state with opaque cursor tokens and per-value ID deduplication.
+- Evaluates compiled boolean filters, match tags (up to 63), and explain probes (up to 4096), including optional PCRE2 JIT regular expressions.
+- Verifies offline Ed25519-signed `FBM1` license tokens and provides runtime attestation (`fbma_attest`).
+
+## Prerequisites
+
+- CMake >= 3.24 and a C++20 / C11 compiler (Clang, GCC, or MSVC)
+- `libcurl` >= 7.85 (required for `CURLOPT_PROTOCOLS_STR`)
+- Optional: `PCRE2` (`libpcre2-8`) for `Filter::Regex` (`FBMA_WITH_PCRE2=AUTO|ON|OFF`)
+- For tests (`FBMA_BUILD_TESTS=ON`): `zlib`, `Python 3`, `openssl` CLI, network access on first configure to fetch GoogleTest v1.17.0, and a valid `FBMA_LICENSE` environment variable for tests that execute licensed reads
+- For benchmarks (`FBMA_BUILD_BENCH=ON`): `zlib`
+- For C# bindings (`bindings/csharp/Fbma/`): .NET 8 SDK (or newer)
+
+## Build and Test
+
+Using CMake presets on Unix (macOS / Linux):
+
+```bash
 cmake --preset release
 cmake --build --preset release
 ctest --preset release
 ```
 
-You need CMake 3.24+, a C++20 compiler, libcurl 7.85 or newer, zlib, Python 3 and openssl (the last three for the tests only). GoogleTest is downloaded at configure time. PCRE2 is optional, for regex filters. simdjson is vendored in `third_party/simdjson`.
-Other presets: `relwithdebinfo`, `debug`, `asan`, `tsan`.
+Available configure presets in `CMakePresets.json`: `release`, `relwithdebinfo`, `debug`, `asan`, `tsan`.
 
-Reading needs a license token (`FBMA_LICENSE`, `FBMA_LICENSE_FILE` or `fbma.lic`). The tests need a real one: set `FBMA_LICENSE` before configuring.
+Manual CMake build (for example, library only without tests or benchmarks):
 
-The benchmark: `build/release/bench/fbma_bench [records] [records per page]`. Its plain libcurl and simdjson loops run first and need no license; fbma's own cases then need one.
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DFBMA_BUILD_TESTS=OFF -DFBMA_BUILD_BENCH=OFF
+cmake --build build -j
+```
+
+Running the benchmark binary after building with `-DFBMA_BUILD_BENCH=ON`:
+
+```bash
+FBMA_LICENSE="<FBM1 token>" ./build/release/bench/fbma_bench [records] [records_per_page]
+```
+
+Building the C# binding assembly:
+
+```bash
+dotnet build bindings/csharp/Fbma/Fbma.csproj -c Release
+```
 
 ## Documentation
 
-- [docs/architecture.md](docs/architecture.md): the modules of fbma, one read, the safety rules, the cursor, and performance.
-
-## License
-
-MIT, see [LICENSE](LICENSE).
+See [index.md](./index.md) for the complete index of architecture, integration, and feature documentation.
