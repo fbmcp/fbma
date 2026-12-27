@@ -15,6 +15,7 @@ Mandatory instructions for agents working in the `fbma` repository.
    - `docs/system-architecture.md` — Integration with `fbmcp-suite`.
    - `docs/features/<feature>.md` — One document per implemented feature.
 5. **Writing style.** Use technical, simple, understandable, grounded prose. State facts directly. Avoid rhetorical padding and marketing language (do not use phrases such as "not only ... but also ...", "seamlessly", "leverages", or "empowers").
+6. **No documents in code comments.** Never name, link to, or cite a documentation file (`*.md`) in a code comment, docstring, or configuration-file comment. Write the reason in the comment itself. When you edit a comment that names one, remove the reference. Files the program reads or packages at run time are not documentation files.
 
 ## Code Rules
 
