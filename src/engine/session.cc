@@ -44,7 +44,7 @@ using internal::RecordView;
 // Version, license
 // ---------------------------------------------------------------------------
 
-std::string_view Version() { return "4.0.0"; }
+std::string_view Version() { return "4.1.0"; }
 
 LicenseInfo VerifyLicense(std::string_view token) {
   const std::vector<license::PublicKeyEntry> keys =

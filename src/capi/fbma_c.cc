@@ -124,7 +124,7 @@ void ToView(const fbma::RecordBatch& b, fbma_batch_view* v) {
 
 extern "C" {
 
-const char* fbma_version(void) { return "4.0.0"; }
+const char* fbma_version(void) { return "4.1.0"; }
 
 int fbma_attest(const uint8_t nonce[32], uint8_t out_mac[64]) {
   return fbma::license::Attest(fbma_version(), nonce, out_mac)

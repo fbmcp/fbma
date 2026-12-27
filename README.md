@@ -1,6 +1,6 @@
 # fbma
 
-`fbma` (v4.0.0) is a C++20 library that reads JSON and NDJSON records from HTTP/HTTPS web APIs, filters them, and returns them in columnar batches. It exposes a C++ API, a C ABI, and NativeAOT-compatible C# bindings.
+`fbma` (v4.1.0) is a C++20 library that reads JSON and NDJSON records from HTTP/HTTPS web APIs, filters them, and returns them in columnar batches. It exposes a C++ API, a C ABI, and NativeAOT-compatible C# bindings.
 
 For the full documentation map, see [index.md](./index.md).
 

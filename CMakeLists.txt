@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.24)
 
 project(fbma
-  VERSION 4.0.0
+  VERSION 4.1.0
   DESCRIPTION "Fast bare metal web API reader"
   LANGUAGES C CXX)
 

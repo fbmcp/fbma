@@ -365,7 +365,7 @@ Client::Client(const ClientOptions& opts)
   curl_easy_setopt(c, CURLOPT_NOSIGNAL, 1L);
   curl_easy_setopt(c, CURLOPT_ERRORBUFFER, impl_->errbuf);
   curl_easy_setopt(c, CURLOPT_HTTPHEADER, impl_->headers);
-  curl_easy_setopt(c, CURLOPT_USERAGENT, "fbma/4.0.0");
+  curl_easy_setopt(c, CURLOPT_USERAGENT, "fbma/4.1.0");
   curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 0L);
   // Headers go to the API only, proxy headers to the proxy only.
   curl_easy_setopt(c, CURLOPT_HEADEROPT,

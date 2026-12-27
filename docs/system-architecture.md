@@ -8,7 +8,7 @@
 External Web APIs (HTTPS / allowed HTTP / CONNECT proxy)
         │
         ▼
-  libfbma (C++20 shared library, v4.0.0)
+  libfbma (C++20 shared library, v4.1.0)
         │  C ABI + Fbma C# binding (bindings/csharp/Fbma)
         ▼
   fbmcp-w (NativeAOT .NET 10 ingestion & workflow agent)
@@ -32,7 +32,7 @@ External Web APIs (HTTPS / allowed HTTP / CONNECT proxy)
    - Builds `fbma` from `../fbma` in Release mode with `-DFBMA_BUILD_TESTS=OFF -DFBMA_BUILD_BENCH=OFF -DFBMA_BUILD_SHARED=ON`.
    - Copies the shared library into `fbmcp-w/native/<rid>/` as `libfbma.dylib` (`osx-arm64`) or `libfbma.so` (`linux-x64`, `linux-arm64`), sets the install name (`@rpath/libfbma.dylib` on macOS, `patchelf --set-soname libfbma.so` on Linux), and ad-hoc signs on macOS.
    - Runs `abi_probe.c` against `fbma/include/fbma/fbma_c.h` to generate `abi.json`, which `Fbmcp.Native.Tests` uses to verify C# struct layout parity (`InternalsVisibleTo("Fbmcp.Native.Tests")` in `Fbma.csproj`).
-   - Runs `version_probe.c` linked against `-lfbma` to record the reported version (`"4.0.0"`) in `versions.json`, embedded into `Fbmcp.Native`.
+   - Runs `version_probe.c` linked against `-lfbma` to record the reported version (`"4.1.0"`) in `versions.json`, embedded into `Fbmcp.Native`.
 2. **Docker image (`fbmcp-docker/fbmcp-w/Dockerfile`)**:
    - **Build stage (`dotnet/sdk:10.0-noble`)**: Installs `libcurl4-openssl-dev` and `libpcre2-dev`, copies `fbma` to `/src/fbma`, runs `scripts/build-native.sh`, and publishes `fbmcp-w` (`Fbmcp.Cli`) as a NativeAOT binary (`/out/fbmcp`) with native libraries under `/out/runtimes/<rid>/native/`.
    - **Runtime stage (`dotnet/runtime-deps:10.0-noble`)**: Installs `ca-certificates` and `libcurl4t64` (required by `libfbma.so`), copies `/opt/fbmcp/fbmcp` and `/opt/fbmcp/runtimes`, and runs `/opt/fbmcp/fbmcp version --config /opt/fbmcp/smoke.json` during image build to fail fast if `libfbma.so` or its `libcurl` dependency cannot load.

@@ -1,6 +1,6 @@
 # Internal Architecture
 
-`fbma` is a C++20 library (v4.0.0) that fetches JSON or NDJSON pages from HTTP/HTTPS endpoints, extracts records and timestamps, applies compiled filters, and outputs columnar batches.
+`fbma` is a C++20 library (v4.1.0) that fetches JSON or NDJSON pages from HTTP/HTTPS endpoints, extracts records and timestamps, applies compiled filters, and outputs columnar batches.
 
 ## Design Constraints
 
@@ -95,7 +95,7 @@ Text values are addressed by `Span { uint32_t offset; uint32_t length; }`. Bit 3
 `CMakeLists.txt` compiles `FBMA_SOURCES` once into `fbma_objects` and `simdjson.cpp` into `fbma_simdjson`, then links both into:
 
 - `fbma` (`fbma::fbma`): Static library (`libfbma.a`).
-- `fbma_shared` (`fbma::fbma_shared`, when `FBMA_BUILD_SHARED=ON`): Shared library (`libfbma.so` / `libfbma.dylib`, `VERSION 4.0.0`, `SOVERSION 4`). On macOS with `FBMA_PCRE2_STATIC=ON`, hides static PCRE2 symbols via `-unexported_symbol,_pcre2_*`.
+- `fbma_shared` (`fbma::fbma_shared`, when `FBMA_BUILD_SHARED=ON`): Shared library (`libfbma.so` / `libfbma.dylib`, `VERSION 4.1.0`, `SOVERSION 4`). On macOS with `FBMA_PCRE2_STATIC=ON`, hides static PCRE2 symbols via `-unexported_symbol,_pcre2_*`.
 - `fbma_tests` (`tests/CMakeLists.txt`, when `FBMA_BUILD_TESTS=ON`): GoogleTest v1.17.0 suite plus `capi_smoke.c`, generating a self-signed localhost TLS cert at configure time.
 - `fbma_bench` (`bench/CMakeLists.txt`, when `FBMA_BUILD_BENCH=ON`): Localhost throughput benchmark comparing `fbma` against a raw `libcurl` + `simdjson` baseline.
 
