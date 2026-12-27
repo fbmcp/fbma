@@ -62,7 +62,6 @@ target_include_directories(fbma_objects PRIVATE
   ${PROJECT_SOURCE_DIR}/include
   ${PROJECT_SOURCE_DIR})
 target_compile_definitions(fbma_objects PRIVATE
-  FBMA_BUILDING_LIBRARY
   FBMA_BUILD_EPOCH=${FBMA_BUILD_EPOCH})
 target_link_libraries(fbma_objects PRIVATE CURL::libcurl fbma_simdjson)
 fbma_set_library_flags(fbma_objects)
@@ -92,14 +91,10 @@ endfunction()
 
 fbma_add_library(fbma STATIC)
 add_library(fbma::fbma ALIAS fbma)
-if(WIN32)
-  set_target_properties(fbma PROPERTIES OUTPUT_NAME fbma_static)
-endif()
 
 if(FBMA_BUILD_SHARED)
   fbma_add_library(fbma_shared SHARED)
   fbma_hide_pcre2_symbols(fbma_shared)
-  target_compile_definitions(fbma_shared INTERFACE FBMA_SHARED)
   set_target_properties(fbma_shared PROPERTIES
     OUTPUT_NAME fbma
     VERSION ${PROJECT_VERSION}

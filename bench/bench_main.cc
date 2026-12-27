@@ -20,9 +20,10 @@
 #include <string>
 #include <vector>
 
-#include "fbma/fbma.h"
 #include "simdjson.h"
 #include "tests/test_server.h"
+
+#include "fbma/fbma.h"
 
 namespace {
 
@@ -45,13 +46,14 @@ std::vector<std::string> MakePages(int64_t records, int64_t per_page) {
                   static_cast<int>((sec / 3600) % 24),
                   static_cast<int>((sec / 60) % 60), static_cast<int>(sec % 60),
                   static_cast<int>((g % 10) * 100));
-    std::snprintf(num, sizeof(num), "%.17g", static_cast<double>(g % 1000) / 7.0);
+    std::snprintf(num, sizeof(num), "%.17g",
+                  static_cast<double>(g % 1000) / 7.0);
     if (page.size() > 1) page += ",";
     page += "{\"id\":" + std::to_string(g) + ",\"ts\":\"" + ts +
             "\",\"level\":\"" + levels[g % 5] + "\",\"host\":\"web-" +
             std::to_string(g % 37) + "\",\"msg\":\"" + msgs[(g * 7) % 5] +
-            "\",\"latency_ms\":" + num + ",\"status\":" +
-            std::to_string(g % 50 == 0 ? 500 : 200) + "}";
+            "\",\"latency_ms\":" + num +
+            ",\"status\":" + std::to_string(g % 50 == 0 ? 500 : 200) + "}";
     if ((i + 1) % per_page == 0) {
       pages.push_back(page + "]");
       page = "[";
@@ -83,8 +85,9 @@ uint64_t Baseline(const std::string& base, size_t pages) {
     const size_t size = body.size();
     body.append(simdjson::SIMDJSON_PADDING, ' ');
     simdjson::ondemand::document doc;
-    if (parser.iterate(simdjson::padded_string_view(body.data(), size,
-                                                    body.size()))
+    if (parser
+            .iterate(
+                simdjson::padded_string_view(body.data(), size, body.size()))
             .get(doc)) {
       break;
     }
@@ -143,18 +146,17 @@ int main(int argc, char** argv) {
               static_cast<long long>(records), pages.size() - 1,
               static_cast<double>(total_bytes) / 1e6);
 
-  fbma::test::TestServer server(
-      [&](const fbma::test::Request& req, int) {
-        if (req.path == "/one") return fbma::test::Reply::Json(one[0]);
-        const size_t p = std::strtoull(req.Param("page").c_str(), nullptr, 10);
-        return fbma::test::Reply::Json(
-            p >= 1 && p <= pages.size() ? pages[p - 1] : std::string("[]"));
-      });
+  fbma::test::TestServer server([&](const fbma::test::Request& req, int) {
+    if (req.path == "/one") return fbma::test::Reply::Json(one[0]);
+    const size_t p = std::strtoull(req.Param("page").c_str(), nullptr, 10);
+    return fbma::test::Reply::Json(
+        p >= 1 && p <= pages.size() ? pages[p - 1] : std::string("[]"));
+  });
 
   // The floors need no license, so they run first.
   uint64_t n = 0;
-  double s = Seconds([&] { return Baseline(server.Url("/p"), pages.size()); },
-                     &n);
+  double s =
+      Seconds([&] { return Baseline(server.Url("/p"), pages.size()); }, &n);
   Print("baseline: curl + simdjson, paged", s, n, n);
   s = Seconds([&] { return Baseline(server.Url("/one"), 1); }, &n);
   Print("baseline: curl + simdjson, one page", s, n, n);
@@ -172,8 +174,7 @@ int main(int argc, char** argv) {
     spec.source.http_hosts = {server.host()};
     spec.source.time_field = "/ts";
     if (paged) {
-      spec.source.paging = {.kind = fbma::Paging::kPageNumber,
-                            .param = "page"};
+      spec.source.paging = {.kind = fbma::Paging::kPageNumber, .param = "page"};
     }
     spec.limits.max_page_bytes = kMaxPage;
     return spec;
@@ -181,8 +182,9 @@ int main(int argc, char** argv) {
   auto run = [&](fbma::SessionSpec spec) {
     auto s = fbma::Session::Create(ctx, std::move(spec));
     if (!s.ok()) {
-      std::fprintf(stderr, "session refused: %s\n",
-                   std::string(fbma::StatusCodeName(s.status().code())).c_str());
+      std::fprintf(
+          stderr, "session refused: %s\n",
+          std::string(fbma::StatusCodeName(s.status().code())).c_str());
       std::exit(1);
     }
     uint64_t kept = 0;
@@ -213,9 +215,10 @@ int main(int argc, char** argv) {
     Print("fbma: filter, paged", s, static_cast<uint64_t>(records), n);
   }
   if (one[0].size() > kMaxPage) {
-    std::printf("fbma: every record, one page          skipped: the page is %.0f MB,"
-                " above fbma's 256 MB page limit\n",
-                static_cast<double>(one[0].size()) / 1e6);
+    std::printf(
+        "fbma: every record, one page          skipped: the page is %.0f MB,"
+        " above fbma's 256 MB page limit\n",
+        static_cast<double>(one[0].size()) / 1e6);
     return 0;
   }
   s = Seconds([&] { return run(spec_for("/one", false)); }, &n);

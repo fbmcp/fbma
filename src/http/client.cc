@@ -2,19 +2,12 @@
 
 #include "src/http/client.h"
 
-#include <curl/curl.h>
-
-#if defined(_WIN32)
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#else
 #include <arpa/inet.h>
+#include <curl/curl.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
-#endif
 
 #include <algorithm>
-
 #include <cctype>
 #include <chrono>
 #include <cstring>
@@ -69,8 +62,8 @@ bool EntryMatches(std::string_view entry, const Url& url) {
       port = e.substr(close + 2);
     }
   } else if (const size_t colon = e.find(':');
-             colon != std::string::npos && e.find(':', colon + 1) ==
-                                               std::string::npos) {
+             colon != std::string::npos &&
+             e.find(':', colon + 1) == std::string::npos) {
     host = e.substr(0, colon);
     port = e.substr(colon + 1);
   }
@@ -93,11 +86,11 @@ bool AddressRefused(const sockaddr* sa) {
   if (sa->sa_family == AF_INET) {
     const auto* in = reinterpret_cast<const sockaddr_in*>(sa);
     const uint32_t a = ntohl(in->sin_addr.s_addr);
-    if ((a >> 16) == 0xA9FE) return true;      // 169.254.0.0/16
-    if (a == 0x646464C8u) return true;         // 100.100.100.200
-    if ((a >> 24) == 0) return true;           // 0.0.0.0/8
-    if ((a >> 28) == 0xE) return true;         // 224.0.0.0/4
-    if (a == 0xFFFFFFFFu) return true;         // broadcast
+    if ((a >> 16) == 0xA9FE) return true;  // 169.254.0.0/16
+    if (a == 0x646464C8u) return true;     // 100.100.100.200
+    if ((a >> 24) == 0) return true;       // 0.0.0.0/8
+    if ((a >> 28) == 0xE) return true;     // 224.0.0.0/4
+    if (a == 0xFFFFFFFFu) return true;     // broadcast
     return false;
   }
   if (sa->sa_family == AF_INET6) {
@@ -106,13 +99,14 @@ bool AddressRefused(const sockaddr* sa) {
     if (b[0] == 0xFE && (b[1] & 0xC0) == 0x80) return true;  // fe80::/10
     if (b[0] == 0xFF) return true;                           // ff00::/8
     static const uint8_t kZero[16] = {};
-    if (std::memcmp(b, kZero, 16) == 0) return true;         // ::
+    if (std::memcmp(b, kZero, 16) == 0) return true;  // ::
     static const uint8_t kAwsMetadata[16] = {
         0xFD, 0x00, 0x0E, 0xC2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x02, 0x54};
     if (std::memcmp(b, kAwsMetadata, 16) == 0) return true;  // fd00:ec2::254
     // An IPv4 address written as IPv6 (::ffff:a.b.c.d, or the old
     // ::a.b.c.d other than ::1): check the IPv4.
-    static const uint8_t kMapped[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xFF};
+    static const uint8_t kMapped[12] = {0, 0, 0, 0, 0,    0,
+                                        0, 0, 0, 0, 0xFF, 0xFF};
     const bool loopback = std::memcmp(b, kZero, 15) == 0 && b[15] == 1;
     if (std::memcmp(b, kMapped, 12) == 0 ||
         (std::memcmp(b, kZero, 12) == 0 && !loopback)) {
@@ -146,8 +140,8 @@ bool Retryable(CURLcode rc) {
 // Seconds from a Retry-After header, or -1 (an HTTP date is not read).
 int64_t RetryAfterSeconds(std::string_view v) {
   while (!v.empty() && v.front() == ' ') v.remove_prefix(1);
-  while (!v.empty() && (v.back() == ' ' || v.back() == '\r' ||
-                        v.back() == '\n')) {
+  while (!v.empty() &&
+         (v.back() == ' ' || v.back() == '\r' || v.back() == '\n')) {
     v.remove_suffix(1);
   }
   if (v.empty() || v.size() > 9) return -1;
@@ -162,16 +156,16 @@ int64_t RetryAfterSeconds(std::string_view v) {
 }  // namespace
 
 std::string Url::Safe() const {
-  const bool default_port = (scheme == "https" && port == 443) ||
-                            (scheme == "http" && port == 80);
+  const bool default_port =
+      (scheme == "https" && port == 443) || (scheme == "http" && port == 80);
   std::string s = scheme + "://" + host;
   if (!default_port) s += ":" + std::to_string(port);
   return s + path;
 }
 
 bool ParseUrl(std::string_view ref, const Url* base,
-              const std::vector<NameValue>& query, Url* out,
-              std::string* error, bool only_missing) {
+              const std::vector<NameValue>& query, Url* out, std::string* error,
+              bool only_missing) {
   CURLU* h = curl_url();
   if (h == nullptr) {
     error->assign("out of memory");
@@ -212,7 +206,8 @@ bool ParseUrl(std::string_view ref, const Url* base,
   if (ok) {
     out->scheme = Lower(UrlPart(h, CURLUPART_SCHEME));
     out->host = Lower(UrlPart(h, CURLUPART_HOST));
-    out->port = std::atoi(UrlPart(h, CURLUPART_PORT, CURLU_DEFAULT_PORT).c_str());
+    out->port =
+        std::atoi(UrlPart(h, CURLUPART_PORT, CURLU_DEFAULT_PORT).c_str());
     out->path = UrlPart(h, CURLUPART_PATH);
     out->full = UrlPart(h, CURLUPART_URL);
     if (out->scheme != "https" && out->scheme != "http") {
@@ -334,8 +329,7 @@ struct Client::Impl {
   static curl_socket_t OnOpenSocket(void* user, curlsocktype purpose,
                                     curl_sockaddr* addr) {
     auto* self = static_cast<Impl*>(user);
-    if (purpose != CURLSOCKTYPE_IPCXN ||
-        AddressRefused(&addr->addr)) {
+    if (purpose != CURLSOCKTYPE_IPCXN || AddressRefused(&addr->addr)) {
       self->refused_address = true;
       return CURL_SOCKET_BAD;
     }
@@ -374,7 +368,8 @@ Client::Client(const ClientOptions& opts)
   curl_easy_setopt(c, CURLOPT_USERAGENT, "fbma/4.0.0");
   curl_easy_setopt(c, CURLOPT_FOLLOWLOCATION, 0L);
   // Headers go to the API only, proxy headers to the proxy only.
-  curl_easy_setopt(c, CURLOPT_HEADEROPT, static_cast<long>(CURLHEADER_SEPARATE));
+  curl_easy_setopt(c, CURLOPT_HEADEROPT,
+                   static_cast<long>(CURLHEADER_SEPARATE));
   // An empty no-proxy list: curl then never reads NO_PROXY.
   curl_easy_setopt(c, CURLOPT_NOPROXY, "");
   if (opts.proxy.empty()) {
@@ -469,9 +464,9 @@ Status Client::Get(const Url& url, Response* out, std::string* error,
     ++requests_;
     const CURLcode rc = curl_easy_perform(c);
     bytes_ += out->body.size();
-    int64_t backoff_ms = std::min<int64_t>(
-        int64_t{500} << std::min<uint32_t>(attempt - 1, 10),
-        opts_.limits.max_retry_wait_ms);
+    int64_t backoff_ms =
+        std::min<int64_t>(int64_t{500} << std::min<uint32_t>(attempt - 1, 10),
+                          opts_.limits.max_retry_wait_ms);
     if (rc == CURLE_OK) {
       long code = 0;
       curl_easy_getinfo(c, CURLINFO_RESPONSE_CODE, &code);
@@ -489,8 +484,8 @@ Status Client::Get(const Url& url, Response* out, std::string* error,
         if (code == 429 || code == 503) {
           const int64_t secs = RetryAfterSeconds(s.retry_after);
           if (secs >= 0) {
-            backoff_ms = std::min<int64_t>(secs * 1000,
-                                           opts_.limits.max_retry_wait_ms);
+            backoff_ms =
+                std::min<int64_t>(secs * 1000, opts_.limits.max_retry_wait_ms);
           }
         }
         if (!wait(backoff_ms)) return Status(StatusCode::kCancelled);
@@ -522,7 +517,8 @@ Status Client::Get(const Url& url, Response* out, std::string* error,
       if (!wait(backoff_ms)) return Status(StatusCode::kCancelled);
       continue;
     }
-    std::string detail = s.errbuf[0] != '\0' ? s.errbuf : curl_easy_strerror(rc);
+    std::string detail =
+        s.errbuf[0] != '\0' ? s.errbuf : curl_easy_strerror(rc);
     // libcurl's messages name hosts, not queries; make sure of it.
     const size_t q = url.full.find('?');
     if (q != std::string::npos) {

@@ -99,10 +99,10 @@ CursorValue ClassifyCursor(bool is_number, std::string_view text,
   if (!body.empty() && (body.front() == '-' || body.front() == '+')) {
     body.remove_prefix(1);
   }
-  const bool digits = !body.empty() &&
-      body.find_first_not_of("0123456789") == std::string_view::npos;
-  if (!digits && ParseTimeText(text, offset_minutes, TimeUnit::kSeconds,
-                               &v.ns, &flags)) {
+  const bool digits = !body.empty() && body.find_first_not_of("0123456789") ==
+                                           std::string_view::npos;
+  if (!digits &&
+      ParseTimeText(text, offset_minutes, TimeUnit::kSeconds, &v.ns, &flags)) {
     v.kind = 'd';
     return v;
   }
@@ -144,8 +144,7 @@ std::string EncodeCursor(const CursorToken& token) {
   return out;
 }
 
-bool DecodeCursor(std::string_view text, int offset_minutes,
-                  CursorToken* out) {
+bool DecodeCursor(std::string_view text, int offset_minutes, CursorToken* out) {
   if (text.size() < 5 || text[1] != ':' || text[2] != '[' ||
       text.back() != ']') {
     return false;

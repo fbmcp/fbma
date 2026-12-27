@@ -124,8 +124,10 @@ typedef enum fbma_paging {
 } fbma_paging;
 
 /* What a response body holds (fbma::BodyFormat). */
-typedef enum fbma_format { FBMA_FORMAT_JSON = 0, FBMA_FORMAT_NDJSON = 1 }
-    fbma_format;
+typedef enum fbma_format {
+  FBMA_FORMAT_JSON = 0,
+  FBMA_FORMAT_NDJSON = 1
+} fbma_format;
 
 typedef struct fbma_name_value {
   const char* name;
@@ -184,12 +186,12 @@ FBMA_API void fbma_limits_init(fbma_limits* limits);
 /* limits may be NULL (the defaults). filter may be NULL (keep every
  * record). tags: up to 63 match tags; probes: up to 4096 (an explain
  * session). raw: fbma_raw. */
-FBMA_API fbma_status fbma_session_create(
-    const fbma_context* ctx, const fbma_source* source,
-    const fbma_limits* limits, const fbma_filter* filter,
-    const fbma_filter* const* tags, size_t tag_count,
-    const fbma_filter* const* probes, size_t probe_count, int raw,
-    fbma_session** out);
+FBMA_API fbma_status
+fbma_session_create(const fbma_context* ctx, const fbma_source* source,
+                    const fbma_limits* limits, const fbma_filter* filter,
+                    const fbma_filter* const* tags, size_t tag_count,
+                    const fbma_filter* const* probes, size_t probe_count,
+                    int raw, fbma_session** out);
 FBMA_API void fbma_session_destroy(fbma_session* s);
 
 typedef struct fbma_read_request {
@@ -231,9 +233,10 @@ typedef struct fbma_batch_view {
   const char* heap; /* owned span buffer */
 } fbma_batch_view;
 
-/* Called with each batch of kept records, in the order the API sent them; the view and the
- * arrays are valid during the call only. tags: one mask per record, or NULL
- * without tags. probes: probe_words words per record, or NULL. */
+/* Called with each batch of kept records, in the order the API sent them; the
+ * view and the arrays are valid during the call only. tags: one mask per
+ * record, or NULL without tags. probes: probe_words words per record, or NULL.
+ */
 typedef fbma_action (*fbma_batch_fn)(void* user, const fbma_batch_view* view,
                                      const uint64_t* tags,
                                      const uint64_t* probes,

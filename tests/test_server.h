@@ -40,8 +40,8 @@ struct Request {
     if (at == std::string::npos) return {};
     const size_t start = at + name.size() + 2;
     const size_t end = q.find('&', start);
-    return q.substr(start, end == std::string::npos ? std::string::npos
-                                                    : end - start);
+    return q.substr(start,
+                    end == std::string::npos ? std::string::npos : end - start);
   }
 };
 
@@ -187,9 +187,10 @@ class TestServer {
            waited += 10) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
       }
-      std::string out = "HTTP/1.1 " + std::to_string(reply.status) +
-                        " Reply\r\nContent-Length: " +
-                        std::to_string(reply.body.size()) + "\r\n";
+      std::string out =
+          "HTTP/1.1 " + std::to_string(reply.status) +
+          " Reply\r\nContent-Length: " + std::to_string(reply.body.size()) +
+          "\r\n";
       for (const auto& [k, v] : reply.headers) out += k + ": " + v + "\r\n";
       out += "\r\n";
       out += reply.body;

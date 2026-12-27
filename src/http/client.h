@@ -47,8 +47,8 @@ struct Url {
 // names the URL does not have yet. False with *error set when it is not
 // an http(s) URL.
 bool ParseUrl(std::string_view ref, const Url* base,
-              const std::vector<NameValue>& query, Url* out,
-              std::string* error, bool only_missing = false);
+              const std::vector<NameValue>& query, Url* out, std::string* error,
+              bool only_missing = false);
 
 struct ClientOptions {
   std::vector<std::string> allowed_hosts;
@@ -61,8 +61,7 @@ struct ClientOptions {
 };
 
 // True when `url` may be requested under `opts`; else *error says why.
-bool HostAllowed(const ClientOptions& opts, const Url& url,
-                 std::string* error);
+bool HostAllowed(const ClientOptions& opts, const Url& url, std::string* error);
 
 struct Response {
   int status = 0;

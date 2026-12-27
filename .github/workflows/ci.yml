@@ -1,0 +1,111 @@
+# Copyright (c) 2026 Ioannis Brant-Ioannidis
+# SPDX-License-Identifier: MIT
+
+# Builds and tests fbma on Linux (x64 and arm64) in release and under both
+# sanitizers, then packages it (uploaded as dist-<platform> artifacts).
+#
+# It runs only as the ci stage of release.yml, when a vX.Y.Z tag is pushed. Nothing else starts it.
+name: ci
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The release version (X.Y.Z), used in the package names.
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # A real license for the tests that need a usable one (fbmcp-l issues it). No build trusts fbmcp-l's test keys.
+  FBMA_LICENSE: ${{ secrets.FBMA_LICENSE }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: scripts/lint.sh
+
+  linux:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            preset: release
+          - os: ubuntu-24.04
+            preset: asan
+          - os: ubuntu-24.04
+            preset: tsan
+          - os: ubuntu-24.04-arm
+            preset: release
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install curl, PCRE2, zlib and OpenSSL
+        run: >-
+          sudo apt-get update &&
+          sudo apt-get install -y libcurl4-openssl-dev libpcre2-dev zlib1g-dev openssl python3
+      - run: cmake --preset ${{ matrix.preset }} -DFBMA_WITH_PCRE2=ON
+      - run: cmake --build --preset ${{ matrix.preset }} -j 4
+      - run: ctest --preset ${{ matrix.preset }} -j 4
+
+  # The release build, packaged as fbma-X.Y.Z-<platform>.tar.gz.
+  package:
+    needs: linux
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux-x64
+          - os: ubuntu-24.04-arm
+            platform: linux-arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install curl, PCRE2, zlib and OpenSSL
+        run: >-
+          sudo apt-get update &&
+          sudo apt-get install -y libcurl4-openssl-dev libpcre2-dev zlib1g-dev openssl python3
+      # LTO is off so the static library holds plain object code. With LTO it would hold compiler-specific
+      # bitcode that only the exact same compiler version could link. PCRE2 is linked in, so the package needs
+      # none installed. Without the tests: the job above tested this code.
+      - name: Build
+        run: |
+          arch="$(dpkg-architecture -qDEB_HOST_MULTIARCH)"
+          cmake --preset release -DFBMA_LTO=OFF -DFBMA_BUILD_TESTS=OFF -DFBMA_BUILD_BENCH=OFF \
+            -DFBMA_WITH_PCRE2=ON -DFBMA_PCRE2_STATIC=ON -DFBMA_PCRE2_INCLUDE=/usr/include \
+            "-DFBMA_PCRE2_LIBRARY=/usr/lib/$arch/libpcre2-8.a"
+          cmake --build --preset release -j 4
+      - name: Package
+        env:
+          INTEGRITY_SIGNING_KEY: ${{ secrets.INTEGRITY_SIGNING_KEY }}
+          INTEGRITY_KEY_ID: ${{ secrets.INTEGRITY_KEY_ID }}
+        run: |
+          name="fbma-$VERSION-${{ matrix.platform }}"
+          cmake --install build/release --prefix "$name"
+          cp /usr/share/doc/libpcre2-dev/copyright "$name/LICENSE.pcre2"
+          # The library must load from the package alone: no missing library, no missing symbol.
+          python3 -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1], mode=2)' "$PWD/$name/lib/libfbma.so"
+          node scripts/sign-manifest.mjs --dir "$name" --product fbma --version "$VERSION"
+          node scripts/verify-manifest.mjs --dir "$name" --product fbma
+          mkdir -p dist
+          tar -czf "dist/$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dist-${{ matrix.platform }}
+          path: dist/*
+          if-no-files-found: error

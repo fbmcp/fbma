@@ -43,8 +43,7 @@ TEST(TimeTest, ZonesAndOffsets) {
 
 TEST(TimeTest, NumbersUseTheUnit) {
   uint16_t f = 0;
-  EXPECT_EQ(Ns("1700000000", 0, TimeUnit::kSeconds, &f),
-            1700000000000000000);
+  EXPECT_EQ(Ns("1700000000", 0, TimeUnit::kSeconds, &f), 1700000000000000000);
   EXPECT_EQ(f, kTimePresent | kTimeEpoch);
   EXPECT_EQ(Ns("1700000000123", 0, TimeUnit::kMilliseconds),
             1700000000123000000);

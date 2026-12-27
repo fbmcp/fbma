@@ -15,7 +15,7 @@ For the full documentation map, see [index.md](./index.md).
 
 ## Prerequisites
 
-- CMake >= 3.24 and a C++20 / C11 compiler (Clang, GCC, or MSVC)
+- CMake >= 3.24 and a C++20 / C11 compiler (Clang or GCC)
 - `libcurl` >= 7.85 (required for `CURLOPT_PROTOCOLS_STR`)
 - Optional: `PCRE2` (`libpcre2-8`) for `Filter::Regex` (`FBMA_WITH_PCRE2=AUTO|ON|OFF`)
 - For tests (`FBMA_BUILD_TESTS=ON`): `zlib`, `Python 3`, `openssl` CLI, network access on first configure to fetch GoogleTest v1.17.0, and a valid `FBMA_LICENSE` environment variable for tests that execute licensed reads
@@ -51,6 +51,14 @@ Building the C# binding assembly:
 
 ```bash
 dotnet build bindings/csharp/Fbma/Fbma.csproj -c Release
+```
+
+## Format and Lint
+
+```bash
+scripts/lint.sh                        # check every source file (needs uv)
+scripts/lint.sh --fix                  # fix what the tools can fix
+git config core.hooksPath .githooks    # once per clone: run the check before every commit
 ```
 
 ## Documentation

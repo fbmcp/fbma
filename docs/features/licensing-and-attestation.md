@@ -43,9 +43,9 @@ FBM1.<base64url(payload_json)>.<base64url(ed25519_signature_64_bytes)>
 4. Environment variable `FBMA_LICENSE_FILE` (file path)
 5. Standard candidate paths (first existing regular file):
    - `./fbma.lic` (current working directory)
-   - `<directory of libfbma binary>/fbma.lic` (via `GetModuleFileNameW` on Windows, `dladdr` on Unix)
+   - `<directory of libfbma binary>/fbma.lic` (via `dladdr`)
    - `<directory of executable>/fbma.lic` (macOS only, via `_NSGetExecutablePath`)
-   - `%ProgramData%\fbm\fbma.lic` (Windows) or `/etc/fbm/fbma.lic` (Unix)
+   - `/etc/fbm/fbma.lic`
 
 ## Runtime Caching and Enforcement
 

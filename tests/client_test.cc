@@ -8,11 +8,12 @@
 #include <chrono>
 #include <string>
 
-#include "fbma/fbma.h"
 #include "gtest/gtest.h"
 #include "tests/https_server.h"
 #include "tests/test_server.h"
 #include "tests/test_util.h"
+
+#include "fbma/fbma.h"
 
 namespace fbma::test {
 namespace {
@@ -243,8 +244,8 @@ TEST(ClientTest, ErrorsNeverHoldSecrets) {
     TestServer gone([](const Request&, int) { return Reply{}; });
     port = gone.port();
   }
-  spec.source.url = "http://127.0.0.1:" + std::to_string(port) +
-                    "/x?token=SECRETQ3";
+  spec.source.url =
+      "http://127.0.0.1:" + std::to_string(port) + "/x?token=SECRETQ3";
   spec.source.allowed_hosts = {"127.0.0.1"};
   spec.source.http_hosts = {"127.0.0.1"};
   r = Make(spec)->Read();
@@ -290,8 +291,8 @@ TEST(ClientTest, HttpsWithTheTestCertificate) {
   EXPECT_EQ(r.status().code(), StatusCode::kSourceError);
 
   // Plain http to a host not listed for it is refused before sending.
-  spec.source.url = "http://localhost:" + std::to_string(server.port()) +
-                    "/records";
+  spec.source.url =
+      "http://localhost:" + std::to_string(server.port()) + "/records";
   EXPECT_EQ(Session::Create(Ctx(), spec).status().code(),
             StatusCode::kInvalidArgument);
 }

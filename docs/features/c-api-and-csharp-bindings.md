@@ -36,7 +36,7 @@ Four opaque handle types wrap the C++ objects:
 `FbmaLibrary.Register()` installs a `NativeLibrary.SetDllImportResolver` on the `Fbma` assembly (invoked in `FbmaNative`'s static constructor):
 
 1. If environment variable `FBMA_LIBRARY` is set and non-empty, loads that exact path with `NativeLibrary.Load` (no fallback on failure).
-2. Otherwise checks `<AppContext.BaseDirectory>/runtimes/<rid>/native/<fileName>` (`fbma.dll`, `libfbma.dylib`, or `libfbma.so` for `win-*`, `osx-*`, `linux-*`).
+2. Otherwise checks `<AppContext.BaseDirectory>/runtimes/<rid>/native/<fileName>` (`libfbma.dylib` or `libfbma.so` for `osx-*`, `linux-*`).
 3. Otherwise returns `0` to fall back to .NET's default library search.
 
 ### Managed Wrapper Architecture

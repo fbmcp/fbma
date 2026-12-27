@@ -10,9 +10,10 @@
 #include <string>
 #include <vector>
 
-#include "fbma/fbma.h"
 #include "gtest/gtest.h"
 #include "tests/test_server.h"
+
+#include "fbma/fbma.h"
 
 namespace fbma::test {
 

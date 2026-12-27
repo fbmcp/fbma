@@ -15,19 +15,9 @@
       }
     },
     {
-      "name": "unix",
-      "hidden": true,
-      "inherits": "base",
-      "condition": {
-        "type": "notEquals",
-        "lhs": "${hostSystemName}",
-        "rhs": "Windows"
-      }
-    },
-    {
       "name": "release",
       "displayName": "Release (-O3, LTO)",
-      "inherits": "unix",
+      "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
@@ -35,7 +25,7 @@
     {
       "name": "relwithdebinfo",
       "displayName": "Release with debug info",
-      "inherits": "unix",
+      "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo"
       }
@@ -43,7 +33,7 @@
     {
       "name": "debug",
       "displayName": "Debug",
-      "inherits": "unix",
+      "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
@@ -51,7 +41,7 @@
     {
       "name": "asan",
       "displayName": "AddressSanitizer + UndefinedBehaviorSanitizer",
-      "inherits": "unix",
+      "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "FBMA_SANITIZE": "address"
@@ -60,7 +50,7 @@
     {
       "name": "tsan",
       "displayName": "ThreadSanitizer",
-      "inherits": "unix",
+      "inherits": "base",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "FBMA_SANITIZE": "thread"

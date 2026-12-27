@@ -2,13 +2,13 @@
 
 // The C API end to end against the test server.
 
-#include "fbma/fbma_c.h"
-
 #include <cstdlib>
 #include <string>
 
 #include "gtest/gtest.h"
 #include "tests/test_server.h"
+
+#include "fbma/fbma_c.h"
 
 extern "C" int fbma_capi_smoke(void);
 
@@ -64,9 +64,9 @@ TEST(CApiTest, ReadsPagesWithACursor) {
   fbma_batch_view v;
   ASSERT_EQ(fbma_results_batch(r, 0, &v), FBMA_OK);
   ASSERT_EQ(v.count, 1u);
-  EXPECT_EQ(std::string(v.heap + (v.raw[0].offset & 0x7FFFFFFFu),
-                        v.raw[0].length),
-            R"({"id":"b","u":7,"s":"y"})");
+  EXPECT_EQ(
+      std::string(v.heap + (v.raw[0].offset & 0x7FFFFFFFu), v.raw[0].length),
+      R"({"id":"b","u":7,"s":"y"})");
   fbma_str cursor;
   ASSERT_EQ(fbma_results_cursor(r, &cursor), 1);
   const std::string token(cursor.data, cursor.size);

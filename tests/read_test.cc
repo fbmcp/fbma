@@ -8,10 +8,11 @@
 #include <thread>
 #include <vector>
 
-#include "fbma/fbma.h"
 #include "gtest/gtest.h"
 #include "tests/test_server.h"
 #include "tests/test_util.h"
+
+#include "fbma/fbma.h"
 
 namespace fbma::test {
 namespace {
@@ -36,9 +37,8 @@ TEST(ReadTest, TopLevelArrayFollowsJsonRules) {
   EXPECT_EQ(a.Attr("obj"), R"({"x":[1,2]})");
   EXPECT_EQ(a.Attr("arr"), R"([1, "two"])");
   EXPECT_EQ(a.Attr("f"), "1.50");
-  EXPECT_EQ(a.raw,
-            R"({"id":7,"name":"a\"bé","ok":true,"none":null,)"
-            R"("obj":{"x":[1,2]},"arr":[1, "two"],"f":1.50})");
+  EXPECT_EQ(a.raw, R"({"id":7,"name":"a\"bé","ok":true,"none":null,)"
+                   R"("obj":{"x":[1,2]},"arr":[1, "two"],"f":1.50})");
   EXPECT_EQ(a.line, 1u);
   EXPECT_EQ(recs[1].raw, R"({"id":8})");
   EXPECT_EQ(recs[1].line, 2u);
@@ -73,7 +73,8 @@ TEST(ReadTest, RecordsAtAPointerAndNullMeansNone) {
   TestServer server([](const Request& req, int) {
     if (req.path == "/null") return Reply::Json(R"({"data":{"items":null}})");
     if (req.path == "/missing") return Reply::Json(R"({"other":[]})");
-    return Reply::Json(R"({"meta":{"n":2},"data":{"items":[{"k":1},{"k":2}]}})");
+    return Reply::Json(
+        R"({"meta":{"n":2},"data":{"items":[{"k":1},{"k":2}]}})");
   });
   SessionSpec spec = Spec(server, "/ok");
   spec.source.records = "/data/items";
@@ -115,8 +116,8 @@ TEST(ReadTest, NamedFieldsWithNestedPointers) {
         R"({"id":2,"user":{}}])");
   });
   SessionSpec spec = Spec(server, "/x");
-  spec.source.fields = {{"who", "/user/name"}, {"first_tag", "/user/tags/0"},
-                        {"id", "/id"}};
+  spec.source.fields = {
+      {"who", "/user/name"}, {"first_tag", "/user/tags/0"}, {"id", "/id"}};
   spec.source.time_field = "/meta/at";
   Results r = Make(spec)->Read();
   ASSERT_TRUE(r.ok()) << r.error();
@@ -192,7 +193,8 @@ TEST(ReadTest, RawNoneStillGivesValues) {
 
 TEST(ReadTest, Ndjson) {
   TestServer server([](const Request&, int) {
-    return Reply::Json("{\"a\":1}\n\n  {\"a\":2,\"s\":\"q\\\"\"}  \r\n{\"a\":3}");
+    return Reply::Json(
+        "{\"a\":1}\n\n  {\"a\":2,\"s\":\"q\\\"\"}  \r\n{\"a\":3}");
   });
   SessionSpec spec = Spec(server, "/x");
   spec.source.format = BodyFormat::kNdjson;
@@ -216,7 +218,8 @@ TEST(ReadTest, Ndjson) {
 
 TEST(ReadTest, ManyRecordsFillManyBatches) {
   constexpr int kN = 10000;
-  TestServer server([](const Request&, int) { return Reply::Json(Items(0, kN)); });
+  TestServer server(
+      [](const Request&, int) { return Reply::Json(Items(0, kN)); });
   auto s = Make(Spec(server, "/x"));
   Results r = s->Read();
   ASSERT_TRUE(r.ok());
@@ -240,8 +243,11 @@ TEST(PagingTest, PageNumberEndsAtAShortPage) {
     return Reply::Json(Items((page - 1) * 3, page < 3 ? 3 : 2));
   });
   SessionSpec spec = Spec(server, "/x?sort=asc");
-  spec.source.paging = {.kind = Paging::kPageNumber, .param = "page",
-                        .first = 1, .size_param = "per_page", .size = 3};
+  spec.source.paging = {.kind = Paging::kPageNumber,
+                        .param = "page",
+                        .first = 1,
+                        .size_param = "per_page",
+                        .size = 3};
   Results r = Make(spec)->Read();
   ASSERT_TRUE(r.ok()) << r.error();
   EXPECT_EQ(r.record_count(), 8u);
@@ -272,8 +278,10 @@ TEST(PagingTest, Offset) {
                                   : "[]");
   });
   SessionSpec spec = Spec(server, "/x");
-  spec.source.paging = {.kind = Paging::kOffset, .param = "offset",
-                        .size_param = "limit", .size = 4};
+  spec.source.paging = {.kind = Paging::kOffset,
+                        .param = "offset",
+                        .size_param = "limit",
+                        .size = 4};
   Results r = Make(spec)->Read();
   ASSERT_TRUE(r.ok()) << r.error();
   EXPECT_EQ(r.record_count(), 9u);
@@ -297,8 +305,8 @@ TEST(PagingTest, NextToken) {
   });
   SessionSpec spec = Spec(server, "/x");
   spec.source.records = "/items";
-  spec.source.paging = {.kind = Paging::kNextToken, .param = "cursor",
-                        .token_pointer = "/next"};
+  spec.source.paging = {
+      .kind = Paging::kNextToken, .param = "cursor", .token_pointer = "/next"};
   Results r = Make(spec)->Read();
   ASSERT_TRUE(r.ok()) << r.error();
   EXPECT_EQ(r.record_count(), 3u);
@@ -339,9 +347,9 @@ TEST(PagingTest, LinkHeader) {
   TestServer server([](const Request& req, int) {
     Reply r = Reply::Json(Items(0, 2));
     if (req.Param("page").empty()) {
-      r.headers.push_back(
-          {"Link", "<https://other.example/x?page=9>; rel=\"last\", "
-                   "</x?page=2>; rel=\"next\""});
+      r.headers.push_back({"Link",
+                           "<https://other.example/x?page=9>; rel=\"last\", "
+                           "</x?page=2>; rel=\"next\""});
     }
     return r;
   });
@@ -355,9 +363,8 @@ TEST(PagingTest, LinkHeader) {
 }
 
 TEST(PagingTest, MaxPages) {
-  TestServer server([](const Request& req, int) {
-    return Reply::Json(Items(0, 1));
-  });
+  TestServer server(
+      [](const Request& req, int) { return Reply::Json(Items(0, 1)); });
   SessionSpec spec = Spec(server, "/x");
   spec.source.paging = {.kind = Paging::kPageNumber, .param = "page"};
   spec.limits.max_pages = 5;
@@ -368,7 +375,8 @@ TEST(PagingTest, MaxPages) {
 }
 
 TEST(PagingTest, MaxRecords) {
-  TestServer server([](const Request&, int) { return Reply::Json(Items(0, 50)); });
+  TestServer server(
+      [](const Request&, int) { return Reply::Json(Items(0, 50)); });
   SessionSpec spec = Spec(server, "/x");
   spec.limits.max_records = 10;
   Results r = Make(spec)->Read();
@@ -518,8 +526,8 @@ TEST(CursorReadTest, NoCursorAfterAnErrorOrAStop) {
   EXPECT_FALSE(r.cursor().has_value());
 
   spec.source.paging = {};
-  Results stopped = Make(spec)->Read(
-      {}, [](const RecordBatch&) { return Action::kStopAll; });
+  Results stopped =
+      Make(spec)->Read({}, [](const RecordBatch&) { return Action::kStopAll; });
   EXPECT_EQ(stopped.status().code(), StatusCode::kCancelled);
   EXPECT_FALSE(stopped.cursor().has_value());
 }
@@ -600,9 +608,8 @@ TEST(FilterReadTest, FilterTagsAndProbes) {
 }
 
 TEST(FilterReadTest, CallbackReusesOneBatchAndCanStop) {
-  TestServer server([](const Request& req, int) {
-    return Reply::Json(Items(0, 5000));
-  });
+  TestServer server(
+      [](const Request& req, int) { return Reply::Json(Items(0, 5000)); });
   SessionSpec spec = Spec(server, "/x");
   spec.source.paging = {.kind = Paging::kPageNumber, .param = "page"};
   spec.limits.max_pages = 1000;

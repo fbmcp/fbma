@@ -32,7 +32,8 @@ static_assert(FBMA_TIME_NANOSECONDS ==
 static_assert(FBMA_STOP_ALL == static_cast<int>(fbma::Action::kStopAll));
 static_assert(FBMA_PAGING_LINK_HEADER ==
               static_cast<int>(fbma::Paging::kLinkHeader));
-static_assert(FBMA_FORMAT_NDJSON == static_cast<int>(fbma::BodyFormat::kNdjson));
+static_assert(FBMA_FORMAT_NDJSON ==
+              static_cast<int>(fbma::BodyFormat::kNdjson));
 
 struct fbma_context {
   fbma::Context ctx;
@@ -280,15 +281,12 @@ bool Strings(const char* const* p, size_t n, std::vector<std::string>* out) {
 
 }  // namespace
 
-fbma_status fbma_session_create(const fbma_context* ctx,
-                                const fbma_source* source,
-                                const fbma_limits* limits,
-                                const fbma_filter* filter,
-                                const fbma_filter* const* tags,
-                                size_t tag_count,
-                                const fbma_filter* const* probes,
-                                size_t probe_count, int raw,
-                                fbma_session** out) {
+fbma_status fbma_session_create(
+    const fbma_context* ctx, const fbma_source* source,
+    const fbma_limits* limits, const fbma_filter* filter,
+    const fbma_filter* const* tags, size_t tag_count,
+    const fbma_filter* const* probes, size_t probe_count, int raw,
+    fbma_session** out) {
   if (ctx == nullptr || source == nullptr || out == nullptr ||
       (tag_count != 0 && tags == nullptr) ||
       (probe_count != 0 && probes == nullptr) || raw < FBMA_RAW_JSON ||
@@ -373,8 +371,8 @@ fbma_results* fbma_session_read_each(const fbma_session* s,
                                      const fbma_read_request* request,
                                      fbma_batch_fn fn, void* user) {
   if (s == nullptr || fn == nullptr) return nullptr;
-  fbma::Results r = s->s->Read(
-      ToRequest(request), [fn, user](const fbma::RecordBatch& b) {
+  fbma::Results r =
+      s->s->Read(ToRequest(request), [fn, user](const fbma::RecordBatch& b) {
         fbma_batch_view v;
         ToView(b, &v);
         const auto tags = b.tag_masks();
@@ -439,8 +437,7 @@ size_t fbma_results_batch_count(const fbma_results* r) {
 
 fbma_status fbma_results_batch(const fbma_results* r, size_t batch_index,
                                fbma_batch_view* out) {
-  if (r == nullptr || out == nullptr ||
-      batch_index >= r->r.batches().size()) {
+  if (r == nullptr || out == nullptr || batch_index >= r->r.batches().size()) {
     return FBMA_INVALID_ARGUMENT;
   }
   ToView(r->r.batches()[batch_index], out);

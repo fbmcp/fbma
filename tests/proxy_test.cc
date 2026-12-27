@@ -6,12 +6,13 @@
 #include <cstdlib>
 #include <string>
 
-#include "fbma/fbma.h"
 #include "gtest/gtest.h"
 #include "tests/https_server.h"
 #include "tests/proxy_server.h"
 #include "tests/test_server.h"
 #include "tests/test_util.h"
+
+#include "fbma/fbma.h"
 
 namespace fbma::test {
 namespace {
@@ -86,9 +87,9 @@ TEST(ProxyTest, EnvironmentProxiesAreIgnored) {
   }
   ::setenv("NO_PROXY", "", 1);
   Results r = Make(Spec(server, "/x"))->Read();
-  for (const char* name : {"http_proxy", "HTTP_PROXY", "https_proxy",
-                           "HTTPS_PROXY", "ALL_PROXY", "all_proxy",
-                           "NO_PROXY"}) {
+  for (const char* name :
+       {"http_proxy", "HTTP_PROXY", "https_proxy", "HTTPS_PROXY", "ALL_PROXY",
+        "all_proxy", "NO_PROXY"}) {
     ::unsetenv(name);
   }
   ASSERT_TRUE(r.ok()) << r.error();

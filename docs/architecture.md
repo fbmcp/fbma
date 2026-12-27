@@ -4,7 +4,7 @@
 
 ## Design Constraints
 
-- **No exceptions, no RTTI**: Library code is compiled with `-fno-exceptions -fno-rtti` (Unix) or `/EHs-c- /GR-` with `_HAS_EXCEPTIONS=0` (MSVC). All fallible operations return `fbma::Status` or `fbma::Result<T>` (`include/fbma/status.h`).
+- **No exceptions, no RTTI**: Library code is compiled with `-fno-exceptions -fno-rtti`. All fallible operations return `fbma::Status` or `fbma::Result<T>` (`include/fbma/status.h`).
 - **Hidden visibility by default**: `CXX_VISIBILITY_PRESET` and `C_VISIBILITY_PRESET` are set to `hidden` with `VISIBILITY_INLINES_HIDDEN ON`. Only symbols marked `FBMA_API` (`include/fbma/export.h`) are exported.
 - **Immutable thread-safe handles**: `Context` verifies the license once at construction and is thread-safe. `Session` validates `SourceSpec` and `Limits`, compiles all filters/tags/probes at `Session::Create()`, and is immutable and thread-safe thereafter. Each `Session::Read()` allocates its own HTTP client, parsers, and batch state so concurrent reads do not share mutable state.
 
@@ -94,13 +94,25 @@ Text values are addressed by `Span { uint32_t offset; uint32_t length; }`. Bit 3
 
 `CMakeLists.txt` compiles `FBMA_SOURCES` once into `fbma_objects` and `simdjson.cpp` into `fbma_simdjson`, then links both into:
 
-- `fbma` (`fbma::fbma`): Static library (`libfbma.a`, or `fbma_static.lib` on Windows).
-- `fbma_shared` (`fbma::fbma_shared`, when `FBMA_BUILD_SHARED=ON`): Shared library (`libfbma.so` / `libfbma.dylib` / `fbma.dll`, `VERSION 4.0.0`, `SOVERSION 4`). On macOS with `FBMA_PCRE2_STATIC=ON`, hides static PCRE2 symbols via `-unexported_symbol,_pcre2_*`.
+- `fbma` (`fbma::fbma`): Static library (`libfbma.a`).
+- `fbma_shared` (`fbma::fbma_shared`, when `FBMA_BUILD_SHARED=ON`): Shared library (`libfbma.so` / `libfbma.dylib`, `VERSION 4.0.0`, `SOVERSION 4`). On macOS with `FBMA_PCRE2_STATIC=ON`, hides static PCRE2 symbols via `-unexported_symbol,_pcre2_*`.
 - `fbma_tests` (`tests/CMakeLists.txt`, when `FBMA_BUILD_TESTS=ON`): GoogleTest v1.17.0 suite plus `capi_smoke.c`, generating a self-signed localhost TLS cert at configure time.
 - `fbma_bench` (`bench/CMakeLists.txt`, when `FBMA_BUILD_BENCH=ON`): Localhost throughput benchmark comparing `fbma` against a raw `libcurl` + `simdjson` baseline.
 
 Hardening and optimization flags (`cmake/FbmaFlags.cmake`, `cmake/FbmaHardening.cmake`):
 
-- **Exploit mitigations (`FBMA_HARDEN=ON`)**: Enabled on all non-sanitizer, non-fuzzer builds. Adds `-fstack-protector-strong`, `-fstack-clash-protection` (when supported), `-D_FORTIFY_SOURCE=2` (Linux non-Debug), `-Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack` (Linux), and `/GS /guard:cf /DYNAMICBASE /NXCOMPAT` (MSVC).
-- **LTO and dead stripping**: `FBMA_LTO=ON` enables IPO in `Release` and `RelWithDebInfo` when `FBMA_SANITIZE` is empty. Release links strip symbols and dead-strip sections (`-Wl,-s -Wl,--gc-sections` on Linux, `-Wl,-x -Wl,-S -Wl,-dead_strip` on macOS, `/DEBUG:NONE /OPT:REF /OPT:ICF` on MSVC).
-- **License compilation flags**: `src/license/license.cc` and `src/license/ed25519_verify.cc` receive `FBMA_OBFUSCATE_FLAGS` (`-O3 -fomit-frame-pointer -ffunction-sections -fdata-sections` and `-fno-semantic-interposition` on Linux; `/Oi /Ob1` on MSVC) and `FBMA_BUILD_EPOCH` as a compile-time UTC floor.
+- **Exploit mitigations (`FBMA_HARDEN=ON`)**: Enabled on all non-sanitizer, non-fuzzer builds. Adds `-fstack-protector-strong`, `-fstack-clash-protection` (when supported), `-D_FORTIFY_SOURCE=2` (Linux non-Debug), and `-Wl,-z,relro -Wl,-z,now -Wl,-z,noexecstack` (Linux).
+- **LTO and dead stripping**: `FBMA_LTO=ON` enables IPO in `Release` and `RelWithDebInfo` when `FBMA_SANITIZE` is empty. Release links strip symbols and dead-strip sections (`-Wl,-s -Wl,--gc-sections` on Linux, `-Wl,-x -Wl,-S -Wl,-dead_strip` on macOS).
+- **License compilation flags**: `src/license/license.cc` and `src/license/ed25519_verify.cc` receive `FBMA_OBFUSCATE_FLAGS` (`-O3 -fomit-frame-pointer -ffunction-sections -fdata-sections` and `-fno-semantic-interposition` on Linux) and `FBMA_BUILD_EPOCH` as a compile-time UTC floor.
+
+## Releases
+
+Pushing a tag `vX.Y.Z` starts `.github/workflows/release.yml`; branch pushes and pull requests start nothing.
+
+1. `version` fails unless the tag equals the version in `CMakeLists.txt`.
+2. `ci` (`.github/workflows/ci.yml`) runs the test suite with the `release`, `asan`, and `tsan` presets on Linux x64 and with `release` on Linux arm64. It then builds the package `fbma-X.Y.Z-<platform>.tar.gz` for `linux-x64` and `linux-arm64`, each on its own runner, with PCRE2 linked in statically and LTO off so the static library holds plain object code. The job loads `libfbma.so` from the package to prove no library or symbol is missing.
+3. `publish` checks the package names, writes `fbma-X.Y.Z-SHA256SUMS.txt`, and creates the GitHub release with every package.
+
+`scripts/sign-manifest.mjs` writes `integrity.json` into each package: an Ed25519-signed `FBMINT1` token with the size and SHA-512 digest of every file. `scripts/verify-manifest.mjs` checks it before the package is archived.
+
+The workflow reads three repository secrets: `FBMA_LICENSE` (a license for the tests), `INTEGRITY_SIGNING_KEY`, and `INTEGRITY_KEY_ID`.

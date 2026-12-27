@@ -51,8 +51,7 @@ LicenseInfo VerifyLicense(std::string_view token) {
       license::DefaultPublicKeys();
   return license::VerifyToken(token, "fbma", kVersionMajor, keys,
                               license::CurrentUnixSeconds(),
-                              license::BuildEpochUnix(),
-                              license::RevokedJtis())
+                              license::BuildEpochUnix(), license::RevokedJtis())
       .info;
 }
 
@@ -75,8 +74,7 @@ Status Context::license_status() const {
 // Batches
 // ---------------------------------------------------------------------------
 
-std::string_view RecordBatch::attribute(size_t i,
-                                        std::string_view key) const {
+std::string_view RecordBatch::attribute(size_t i, std::string_view key) const {
   const uint32_t begin = attr_begin_[i];
   const uint32_t end = begin + attr_count_[i];
   for (uint32_t a = begin; a < end; ++a) {
@@ -97,8 +95,8 @@ class ResultsAccess {
     r->status_ = s;
     r->error_ = std::move(error);
   }
-  static void SetHttp(Results* r, int status, uint32_t pages,
-                      uint32_t requests, uint64_t bytes) {
+  static void SetHttp(Results* r, int status, uint32_t pages, uint32_t requests,
+                      uint64_t bytes) {
     r->http_status_ = status;
     r->pages_ = pages;
     r->requests_ = requests;
@@ -185,8 +183,8 @@ bool ReadTime(const JsonValue& v, const SourceSpec& src, std::string* scratch,
     }
     case JsonKind::kString: {
       const std::string_view text = internal::JsonText(v, scratch);
-      if (!internal::ParseTimeText(text, src.time_offset_minutes,
-                                   src.time_unit, ns, flags)) {
+      if (!internal::ParseTimeText(text, src.time_offset_minutes, src.time_unit,
+                                   ns, flags)) {
         *flags = kTimeNone;
         return false;
       }
@@ -276,9 +274,9 @@ class BatchWriter {
         heap += scratch_;
       } else if (text.data() >= rv.raw.data() &&
                  text.data() + text.size() <= rv.raw.data() + rv.raw.size()) {
-        value = Owned(raw_start + static_cast<size_t>(text.data() -
-                                                      rv.raw.data()),
-                      text.size());
+        value =
+            Owned(raw_start + static_cast<size_t>(text.data() - rv.raw.data()),
+                  text.size());
       } else {
         value = Owned(heap.size(), text.size());
         heap += text;
@@ -329,7 +327,8 @@ class BatchWriter {
       internal::JsonUnescape(f.key, &key_scratch_);
       name = key_scratch_;
     }
-    if (i < last_keys_.size() && internal::SameText(last_keys_[i].first, name)) {
+    if (i < last_keys_.size() &&
+        internal::SameText(last_keys_[i].first, name)) {
       return last_keys_[i].second;
     }
     Span span;
@@ -383,8 +382,7 @@ bool ValidSpec(const SessionSpec& spec) {
   // An IPv6 address goes in brackets ("[::1]:8080"): without them it
   // cannot be told from a port.
   for (const std::string& h : src.allowed_hosts) {
-    if (h.empty() || (h.front() != '[' &&
-                      h.find(':') != h.rfind(':'))) {
+    if (h.empty() || (h.front() != '[' && h.find(':') != h.rfind(':'))) {
       return false;
     }
   }
@@ -417,8 +415,7 @@ bool ValidSpec(const SessionSpec& spec) {
   }
   if (!SafeHeaderValue(src.proxy_authorization)) return false;
   for (const NameValue& f : src.fields) {
-    if (f.name.empty() || f.value.empty() ||
-        !internal::ValidPointer(f.value)) {
+    if (f.name.empty() || f.value.empty() || !internal::ValidPointer(f.value)) {
       return false;
     }
   }
@@ -571,8 +568,7 @@ class Fetcher {
     const Paging& pg = src_.paging;
     internal::Url url;
     std::string error;
-    if (!internal::ParseUrl(src_.url, nullptr, PagingQuery(0), &url,
-                            &error)) {
+    if (!internal::ParseUrl(src_.url, nullptr, PagingQuery(0), &url, &error)) {
       return Finish(Status(StatusCode::kInvalidArgument), error);
     }
     const internal::Url first = url;
@@ -581,9 +577,9 @@ class Fetcher {
     for (uint32_t n = 1;; ++n) {
       if (stop_->load()) return Finish(Status::Ok(), {});
       if (n > limits_.max_pages) {
-        return Finish(Status(StatusCode::kLimitExceeded),
-                      "more than " + std::to_string(limits_.max_pages) +
-                          " pages");
+        return Finish(
+            Status(StatusCode::kLimitExceeded),
+            "more than " + std::to_string(limits_.max_pages) + " pages");
       }
       internal::Response r;
       int http_status = 0;
@@ -605,9 +601,9 @@ class Fetcher {
             pg.kind == Paging::kPageNumber || pg.kind == Paging::kOffset;
         if (!reader_.PageInfo(r.body.data(), r.size, counted, &count, &token,
                               &error)) {
-          return Finish(Status(StatusCode::kSourceError),
-                        "page " + std::to_string(n) + " (" + url.Safe() +
-                            "): " + error);
+          return Finish(
+              Status(StatusCode::kSourceError),
+              "page " + std::to_string(n) + " (" + url.Safe() + "): " + error);
         }
         offset += count;
         switch (pg.kind) {
@@ -695,7 +691,8 @@ class Fetcher {
     std::vector<NameValue> q = query_;
     const Paging& pg = src_.paging;
     if (pg.kind == Paging::kPageNumber) {
-      q.push_back({pg.param, std::to_string(pg.first + static_cast<int64_t>(k))});
+      q.push_back(
+          {pg.param, std::to_string(pg.first + static_cast<int64_t>(k))});
     } else if (pg.kind == Paging::kOffset) {
       q.push_back({pg.param, std::to_string(k)});
     } else {
@@ -767,8 +764,7 @@ Results Session::Read(const ReadRequest& request,
   std::atomic<bool> stop{false};
   client.set_stop(&stop);
   PageQueue queue;
-  Fetcher fetcher(src, s.spec.limits, std::move(query), &client, &queue,
-                  &stop);
+  Fetcher fetcher(src, s.spec.limits, std::move(query), &client, &queue, &stop);
   std::thread fetch_thread([&fetcher] { fetcher.Run(); });
 
   internal::RecordReader reader(src);

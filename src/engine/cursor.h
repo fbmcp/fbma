@@ -50,8 +50,7 @@ struct CursorToken {
 
 std::string EncodeCursor(const CursorToken& token);
 // False when `text` is not a token fbma made.
-bool DecodeCursor(std::string_view text, int offset_minutes,
-                  CursorToken* out);
+bool DecodeCursor(std::string_view text, int offset_minutes, CursorToken* out);
 
 // Tracks one read: what to drop, and the next token.
 class CursorTracker {

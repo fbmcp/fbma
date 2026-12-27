@@ -12,12 +12,6 @@ set_target_properties(fbma_simdjson PROPERTIES
   CXX_VISIBILITY_PRESET hidden
   VISIBILITY_INLINES_HIDDEN ON
   POSITION_INDEPENDENT_CODE ON)
-if(MSVC)
-  target_compile_options(fbma_simdjson PRIVATE /W0 /EHs-c- /GR-
-    $<$<CONFIG:Release,RelWithDebInfo>:/O2>)
-  target_compile_definitions(fbma_simdjson PRIVATE _HAS_EXCEPTIONS=0)
-else()
-  target_compile_options(fbma_simdjson PRIVATE -w -fno-exceptions -fno-rtti
-    $<$<CONFIG:Release,RelWithDebInfo>:-O3>)
-endif()
+target_compile_options(fbma_simdjson PRIVATE -w -fno-exceptions -fno-rtti
+  $<$<CONFIG:Release,RelWithDebInfo>:-O3>)
 fbma_set_ipo(fbma_simdjson)

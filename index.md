@@ -2,7 +2,7 @@
 
 - [README.md](./README.md) — Starter overview of `fbma`, prerequisites, and build, test, and benchmark commands.
 - [AGENTS.md](./AGENTS.md) — Mandatory rules for agents modifying or documenting this repository, including repository layout and build presets.
-- [docs/architecture.md](./docs/architecture.md) — Internal architecture of `fbma`, covering modules, threading, memory layout, C-ABI, C# bindings, and build hardening.
+- [docs/architecture.md](./docs/architecture.md) — Internal architecture of `fbma`, covering modules, threading, memory layout, C-ABI, C# bindings, build hardening, and releases.
 - [docs/system-architecture.md](./docs/system-architecture.md) — How `fbma` integrates with `fbmcp-w`, `fbmcp-l`, `fbmcp-docker`, `fbmcp-c`, and `daph` across the `fbmcp-suite`.
 
 ## Features

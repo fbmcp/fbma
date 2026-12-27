@@ -44,7 +44,6 @@ inline constexpr int kVersionPatch = 0;
 
 FBMA_API std::string_view Version();
 
-
 // ---------------------------------------------------------------------------
 // Licensing
 // ---------------------------------------------------------------------------
@@ -123,8 +122,12 @@ enum class RawText : uint8_t {
 };
 
 // The unit of a time stored as a number.
-enum class TimeUnit : uint8_t { kSeconds, kMilliseconds, kMicroseconds,
-                                kNanoseconds };
+enum class TimeUnit : uint8_t {
+  kSeconds,
+  kMilliseconds,
+  kMicroseconds,
+  kNanoseconds
+};
 
 // What the response body holds.
 enum class BodyFormat : uint8_t {

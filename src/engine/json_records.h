@@ -24,8 +24,15 @@
 
 namespace fbma::internal {
 
-enum class JsonKind : uint8_t { kMissing, kNull, kString, kNumber, kBool,
-                                kObject, kArray };
+enum class JsonKind : uint8_t {
+  kMissing,
+  kNull,
+  kString,
+  kNumber,
+  kBool,
+  kObject,
+  kArray
+};
 
 // True when `s` holds a backslash. Inline: most values are short, where a
 // plain loop beats a call to memchr.

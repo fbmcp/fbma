@@ -19,7 +19,7 @@ Mandatory instructions for agents working in the `fbma` repository.
 
 ## Code Rules
 
-- The core library compiles as C++20 without exceptions (`-fno-exceptions` / `/EHs-c-`) and without RTTI (`-fno-rtti` / `/GR-`). Report errors through `fbma::Status` and `fbma::Result<T>`.
+- The core library compiles as C++20 without exceptions (`-fno-exceptions`) and without RTTI (`-fno-rtti`). Report errors through `fbma::Status` and `fbma::Result<T>`.
 - Keep symbol visibility hidden by default; export public API symbols explicitly with `FBMA_API`.
 - Maintain strict layout parity between C++ types (`fbma::Span`, `fbma::AttrSpan`, enums), C ABI structs (`include/fbma/fbma_c.h`, `include/fbma/types_c.h`), and C# P/Invoke mirrors (`bindings/csharp/Fbma/FbmaInterop.cs`). `src/capi/fbma_c.cc` enforces C++/C parity with `static_assert`.
 - Never log or embed request header values, `proxy_authorization`, or URL query strings in error messages.
@@ -27,7 +27,7 @@ Mandatory instructions for agents working in the `fbma` repository.
 
 ## Repository Layout
 
-- `CMakeLists.txt`, `CMakePresets.json` — Top-level build definition and Unix presets.
+- `CMakeLists.txt`, `CMakePresets.json` — Top-level build definition and presets.
 - `cmake/` — Compiler/linker flags (`FbmaFlags.cmake`), exploit mitigations (`FbmaHardening.cmake`), PCRE2 discovery (`Pcre2.cmake`), vendored `simdjson` target (`Simdjson.cmake`).
 - `include/fbma/` — Public C++ headers (`fbma.h`, `filter.h`, `record.h`, `status.h`, `export.h`) and C headers (`fbma_c.h`, `types_c.h`).
 - `src/core/` — Status code names (`names.cc`), decimal/real number parsing (`number.h`), timestamp parsing (`time.h`, `time.cc`).
@@ -40,6 +40,13 @@ Mandatory instructions for agents working in the `fbma` repository.
 - `tests/` — GoogleTest suite (`fbma_tests`) and C11 smoke test (`capi_smoke.c`), local HTTP/HTTPS/proxy test servers.
 - `testdata/license/` — License test vectors and expired test license.
 - `bench/` — Localhost throughput benchmark (`fbma_bench`).
+- `scripts/` — Release manifest signing and checking (`sign-manifest.mjs`, `verify-manifest.mjs`).
+- `.github/workflows/` — Release pipeline (`release.yml`) and the builds, tests, and packages it runs (`ci.yml`).
+
+## Format and Lint
+
+- Run `scripts/lint.sh --fix` after every change; `scripts/lint.sh` must pass. The release pipeline runs it as the `lint` job, and `.githooks/pre-commit` runs it before a commit in clones where `git config core.hooksPath .githooks` is set.
+- `scripts/lint.sh` uses fixed tool versions. It skips vendored and generated files.
 
 ## Build and Test Commands
 

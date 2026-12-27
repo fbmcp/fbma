@@ -99,7 +99,8 @@ class ProxyServer {
     }
     // "CONNECT 127.0.0.1:1234 HTTP/1.1": only loopback targets.
     const size_t sp = head.find(' ');
-    const std::string target = head.substr(sp + 1, head.find(' ', sp + 1) - sp - 1);
+    const std::string target =
+        head.substr(sp + 1, head.find(' ', sp + 1) - sp - 1);
     const size_t colon = target.rfind(':');
     const bool loopback = target.substr(0, colon) == "127.0.0.1" ||
                           target.substr(0, colon) == "localhost";
@@ -112,7 +113,8 @@ class ProxyServer {
     sockaddr_in a{};
     a.sin_family = AF_INET;
     a.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    a.sin_port = htons(static_cast<uint16_t>(std::stoi(target.substr(colon + 1))));
+    a.sin_port =
+        htons(static_cast<uint16_t>(std::stoi(target.substr(colon + 1))));
     if (::connect(up, reinterpret_cast<sockaddr*>(&a), sizeof(a)) != 0) {
       SendAll(fd, "HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\n\r\n");
       ::close(up);

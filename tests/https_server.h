@@ -30,8 +30,7 @@ class HttpsServer {
     posix_spawn_file_actions_addclose(&fa, out[0]);
     std::string py = FBMA_TEST_PYTHON, script = FBMA_TEST_HTTPS_SCRIPT,
                 cert = FBMA_TEST_TLS_CERT, key = FBMA_TEST_TLS_KEY;
-    char* argv[] = {py.data(), script.data(), cert.data(), key.data(),
-                    nullptr};
+    char* argv[] = {py.data(), script.data(), cert.data(), key.data(), nullptr};
     if (posix_spawn(&pid_, py.c_str(), &fa, nullptr, argv, environ) != 0) {
       pid_ = -1;
     }

@@ -51,9 +51,7 @@ bool Hex4(std::string_view s, size_t i, uint32_t* out) {
   return true;
 }
 
-bool IsSpace(char c) {
-  return c == ' ' || c == '\t' || c == '\n' || c == '\r';
-}
+bool IsSpace(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r'; }
 
 std::string_view TrimRight(std::string_view v) {
   while (!v.empty() && IsSpace(v.back())) v.remove_suffix(1);
@@ -184,8 +182,8 @@ bool ValidPointer(std::string_view p) {
   if (p.empty()) return true;
   if (p.front() != '/') return false;
   for (size_t i = 0; i < p.size(); ++i) {
-    if (p[i] == '~' && (i + 1 >= p.size() || (p[i + 1] != '0' &&
-                                               p[i + 1] != '1'))) {
+    if (p[i] == '~' &&
+        (i + 1 >= p.size() || (p[i + 1] != '0' && p[i + 1] != '1'))) {
       return false;
     }
   }
@@ -264,10 +262,12 @@ struct RecordReader::Impl {
         JsonUnescape(key, &key_scratch);
         name = key_scratch;
       }
-      if (!time_key.empty() && !rv->time.present() && SameText(name, time_key)) {
+      if (!time_key.empty() && !rv->time.present() &&
+          SameText(name, time_key)) {
         rv->time = jv;
       }
-      if (!cursor_key.empty() && !rv->cursor.present() && SameText(name, cursor_key)) {
+      if (!cursor_key.empty() && !rv->cursor.present() &&
+          SameText(name, cursor_key)) {
         rv->cursor = jv;
       }
       if (!id_key.empty() && !rv->id.present() && SameText(name, id_key)) {
@@ -346,7 +346,8 @@ struct RecordReader::Impl {
         if (!KindOf(vt, &kind)) return simdjson::INCORRECT_TYPE;
         std::string_view raw;
         if (auto e = val.raw_json().get(raw)) return e;
-        fields.push_back({key, HasBackslash(key), JsonValue(kind, TrimRight(raw))});
+        fields.push_back(
+            {key, HasBackslash(key), JsonValue(kind, TrimRight(raw))});
       }
     }
     if (auto e = At(doc, spec.time_field, &rv->time)) return e;
@@ -360,8 +361,7 @@ struct RecordReader::Impl {
   }
 
   // The array of records in a page, or null (no records).
-  simdjson::error_code Records(od::document& doc, od::array* arr,
-                               bool* none) {
+  simdjson::error_code Records(od::document& doc, od::array* arr, bool* none) {
     *none = false;
     od::value v;
     simdjson::error_code e;
@@ -407,8 +407,8 @@ bool RecordReader::Read(const char* data, size_t size,
       const char* nl =
           static_cast<const char*>(std::memchr(data + pos, '\n', size - pos));
       const size_t end = nl != nullptr ? static_cast<size_t>(nl - data) : size;
-      const std::string_view text = Trim(std::string_view(data + pos,
-                                                          end - pos));
+      const std::string_view text =
+          Trim(std::string_view(data + pos, end - pos));
       pos = end + 1;
       ++line;
       if (text.empty()) continue;
